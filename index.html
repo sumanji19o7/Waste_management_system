@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoPulse AI: Waste Categorization and Recycling Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2eee5; --ink:#111; --panel:#fff; --soft:#ebe6da; --line:#c9c3b4; --muted:#5f5b50;
+  --blue:#0a4dff; --yellow:#ffc20e; --red:#e53935; --green:#3d9a4f; --grey:#6b7780;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace; --sans:"Space Grotesk",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+h2{font:700 .95rem var(--mono);margin:0 0 8px;letter-spacing:.02em}
+p{margin:0 0 .7em}
+ul,ol{margin:0;padding-left:1.2em}li{margin-bottom:.35em}
+a{color:var(--blue)}
+.muted{color:var(--muted)}.grow{flex:1}
+.lbl,button,select,input,table,.badge,.chip{font-family:var(--mono)}
+.lbl{font-size:.72rem;font-weight:600}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;background:var(--panel);border-bottom:3px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo{width:16px;height:16px;background:var(--red);border:2px solid var(--ink);transform:rotate(45deg);margin-right:4px}
+.name{font:700 1.15rem var(--sans)}
+.ai{background:var(--yellow);border:2px solid var(--ink);font:700 .72rem var(--mono);padding:0 6px}
+.sep{width:2px;height:18px;background:var(--ink);margin:0 6px}
+.sub{font:600 .7rem var(--mono);color:var(--muted)}
+.btn-like{border:2px solid var(--ink);background:var(--soft);box-shadow:3px 3px 0 var(--ink);padding:6px 12px;font:600 .72rem var(--mono)}
+.btn-like.sm{padding:5px 10px}
+.live i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:8px}
+.live.ready i{background:var(--yellow)}.live.on i{background:var(--green)}
+.live b{color:var(--blue)}
+
+main{max-width:1180px;margin:0 auto;padding:20px 18px 28px}
+.p{background:var(--panel);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px;margin-bottom:20px}
+
+/* key bar */
+.keybar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.keybar input{flex:1;min-width:200px;padding:8px 10px;border:2px solid var(--ink);background:var(--bg);font-size:.85rem}
+.keybar .muted{font-size:.85rem}
+
+/* bins (kept) */
+.bins{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 24px}
+.bin{border:2px solid var(--ink);border-radius:12px 12px 6px 6px;box-shadow:4px 4px 0 var(--ink);padding:34px 8px 12px;text-align:center;color:#fff;font:700 .85rem var(--mono);position:relative;opacity:.45;transition:opacity .3s,transform .3s;min-height:90px;display:flex;align-items:flex-end;justify-content:center}
+.bin::before{content:"";position:absolute;left:-6px;right:-6px;top:-2px;height:16px;border:2px solid var(--ink);border-radius:8px;background:rgba(0,0,0,.35);transform-origin:left bottom;transition:transform .3s}
+.bin.on{opacity:1;transform:translateY(-6px)}
+.bin.on::before{transform:rotate(-14deg) translateY(-4px)}
+.b-paper{background:var(--blue)}.b-plastic{background:var(--yellow);color:#241b00}.b-metal{background:var(--grey)}.b-organic{background:var(--green)}
+
+/* layout */
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}.bins{grid-template-columns:repeat(2,1fr)}}
+
+/* viewer */
+.viewer{padding:0}
+.stage{position:relative;min-height:300px;background:#bdbab2;background-image:linear-gradient(#a9a69e 1px,transparent 1px),linear-gradient(90deg,#a9a69e 1px,transparent 1px);background-size:40px 40px;display:grid;place-items:center;padding:16px;border-bottom:2px solid var(--ink)}
+.ph{max-width:34ch;text-align:center;background:var(--panel);border:2px solid var(--ink);padding:10px 12px;margin:0}
+.frame{position:relative;display:inline-block;line-height:0}
+.frame img{max-width:100%;max-height:420px;display:block;border:2px solid var(--ink)}
+#vid{max-width:100%;max-height:420px;border:2px solid var(--ink)}
+.box{position:absolute;border:2px solid;background:rgba(255,255,255,.12)}
+.tag{position:absolute;left:-2px;bottom:100%;background:var(--ink);color:#fff;font:700 .62rem var(--mono);padding:2px 5px;white-space:nowrap;line-height:1.3;display:flex;gap:5px;align-items:center}
+.tag i{width:7px;height:7px;display:inline-block}
+.tag b{background:#fff;color:var(--ink);padding:0 3px}
+.masked .box{display:none}
+.badge{position:absolute;right:10px;bottom:10px;background:var(--panel);border:2px solid var(--ink);font-size:.68rem;font-weight:600;padding:3px 8px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px}
+.msg{color:var(--red);font:600 .8rem var(--mono);margin:0;padding:0 14px 10px}
+.msg:empty{display:none}
+
+/* buttons, tabs */
+.btn{font:600 .74rem var(--mono);padding:9px 14px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .1s,box-shadow .1s}
+.btn:hover:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.sm{background:var(--soft);padding:7px 10px}
+.btn.yellow{background:var(--yellow)}.btn.dark{background:var(--ink);color:#fff}.btn.wide{width:100%;padding:12px;margin-top:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* drop */
+.drop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;cursor:pointer}
+.drop.over{background:var(--soft)}
+.cloud{width:44px;height:44px;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 1.4rem var(--mono)}
+.dtxt{flex:1;display:flex;flex-direction:column;min-width:180px}.dtxt b{font:700 .8rem var(--mono)}.dtxt .muted{font-size:.82rem}
+
+/* stats, allocation */
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 12px}
+.stat{border:2px solid var(--ink);background:var(--soft);padding:6px 8px}
+.stat b{display:block;font:700 1.35rem var(--sans)}.stat span{font:600 .62rem var(--mono);color:var(--muted)}
+.alloc{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.allocbar{display:flex;height:14px;border:2px solid var(--ink);background:var(--soft)}
+.allocbar i{display:block;height:100%}.allocbar .g{width:100%;background:var(--line)}
+
+/* streams */
+.rhead{display:flex;justify-content:space-between;margin:4px 2px 10px}
+.stream{background:var(--panel);border:2px solid var(--ink);border-left-width:2px;box-shadow:5px 5px 0 var(--c);margin-bottom:20px;padding:12px}
+.s-blue{--c:var(--blue)}.s-green{--c:var(--yellow)}.s-haz{--c:var(--red)}.s-unsure{--c:var(--ink)}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sh b{flex:1;font:700 .75rem var(--mono)}
+.ic{width:24px;height:24px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 .8rem var(--mono);border:2px solid var(--ink)}
+.s-green .ic{color:var(--ink)}
+.cnt{border:2px solid var(--ink);background:var(--soft);font:600 .68rem var(--mono);padding:1px 7px;white-space:nowrap}
+.sb>.muted{background:var(--soft);border:2px solid var(--line);padding:8px 10px;font-size:.82rem;margin:0}
+.it{background:var(--soft);border:2px solid var(--line);padding:8px 10px;margin-bottom:8px;font-size:.84rem}
+.it:last-child{margin-bottom:0}
+.itop{display:flex;justify-content:space-between;gap:8px}.itop b{font:700 .8rem var(--mono)}
+.conf{font:700 .72rem var(--mono);color:var(--blue);white-space:nowrap}
+.it p{margin:2px 0 6px;color:var(--muted)}
+.it select{width:100%;padding:6px;border:2px solid var(--ink);background:var(--panel);font-size:.75rem}
+
+/* results table */
+.scroll{overflow-x:auto;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:.76rem;border:2px solid var(--ink)}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--soft)}
+.ok{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}
+
+/* info, bench, footer */
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:28px;font-size:.9rem}
+.info .p{margin:0}
+.bench{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:28px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;flex:1}
+.tab{font:600 .7rem var(--mono);padding:8px 12px;border:2px solid var(--ink);background:var(--panel);box-shadow:3px 3px 0 var(--ink);cursor:pointer;display:flex;align-items:center;gap:7px}
+.tab i{width:8px;height:8px;display:inline-block;border:1px solid var(--ink)}
+.tab.on{background:var(--ink);color:#fff}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:16px 22px;background:var(--panel);border-top:2px solid var(--ink)}
+.foot-r{display:flex;gap:12px;align-items:center;font-size:.8rem}
+.chip{background:var(--ink);color:#fff;font-size:.7rem;padding:2px 8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span><b class="name">ECOPULSE</b><span class="ai">AI</span>
+    <span class="sep"></span><span class="sub">AI WASTE CATEGORIZATION &amp; RECYCLING GUIDE</span>
+  </div>
+  <div class="live btn-like"><i id="dot"></i>MODEL: GEMINI 3.8 FLASH • <b id="liveState">ADD KEY</b></div>
+</header>
+
+<main>
+  <div class="keybar p">
+    <label for="key" class="lbl">GEMINI API KEY</label>
+    <input id="key" type="password" placeholder="Paste your key here" autocomplete="off">
+    <span class="muted">Free key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Stays in this tab and is sent only to Google.</span>
+  </div>
+
+  <div class="bins" id="bins" aria-label="Waste bins">
+    <div class="bin b-paper" data-c="Paper/Cardboard">Paper / Cardboard</div>
+    <div class="bin b-plastic" data-c="Plastic">Plastic</div>
+    <div class="bin b-metal" data-c="Metal">Metal</div>
+    <div class="bin b-organic" data-c="Organic">Organic</div>
+  </div>
+
+  <div class="cols">
+    <!-- LEFT -->
+    <div class="col">
+      <section class="p viewer">
+        <div class="stage" id="stage">
+          <p class="muted ph" id="ph">No image yet. Upload or capture a photo of clean, safe items.</p>
+          <div class="frame" id="frame" hidden><img id="pic" alt="Selected waste items"><div id="boxes"></div></div>
+          <video id="vid" autoplay playsinline muted hidden></video>
+          <span class="badge" id="badge">SOURCE: PHOTO</span>
+        </div>
+        <div class="bar">
+          <button class="btn yellow" id="upload">UPLOAD NEW</button>
+          <button class="btn" id="camBtn">LIVE CAMERA</button>
+          <button class="btn dark" id="go" disabled>CLASSIFY ITEMS</button>
+          <span class="grow"></span>
+          <button class="btn sm" id="mask" title="Show or hide detection boxes">MASK</button>
+          <button class="btn sm" id="export" title="Download detections as JSON">EXPORT JSON</button>
+        </div>
+        <p class="msg" id="err" role="alert"></p>
+      </section>
+
+      <section class="p drop" id="drop" tabindex="0" role="button" aria-label="Drag and drop images or browse">
+        <span class="cloud" aria-hidden="true">↑</span>
+        <div class="dtxt"><b>DRAG &amp; DROP IMAGES OR BROWSE</b><span class="muted">Accepts PNG, JPG, WebP • One image at a time</span></div>
+        <button class="btn" id="browse">BROWSE STORAGE</button>
+        <input id="file" type="file" accept="image/*" hidden>
+      </section>
+
+      <section class="p" id="results">
+        <h2>TESTING AND RESULTS <span class="muted" id="dsName"></span></h2>
+        <p class="muted">Pick the actual class yourself for each detected item, then save. Accuracy = correct ÷ total × 100. Only real tests are recorded.</p>
+        <div class="stats3">
+          <div class="stat"><b id="sTotal">0</b><span>TOTAL TESTS</span></div>
+          <div class="stat"><b id="sCorrect">0</b><span>CORRECT</span></div>
+          <div class="stat"><b id="sAcc">0%</b><span>ACCURACY</span></div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>No.</th><th>Actual class</th><th>Predicted class</th><th>Correct?</th><th>Item</th></tr></thead>
+          <tbody id="rows"></tbody></table></div>
+        <div class="bar"><button class="btn sm" id="csv">DOWNLOAD CSV</button><button class="btn sm" id="clear">CLEAR ALL</button></div>
+      </section>
+    </div>
+
+    <!-- RIGHT -->
+    <aside class="col">
+      <section class="p">
+        <div class="stats3">
+          <div class="stat"><b id="nItems">0</b><span>ITEMS FOUND</span></div>
+          <div class="stat"><b id="avgConf">0%</b><span>AVG CONFIDENCE</span></div>
+          <div class="stat"><b id="nFlag">0</b><span>NEEDS CHECK</span></div>
+        </div>
+        <div class="alloc"><span class="lbl">STREAM ALLOCATION</span><span class="lbl muted" id="allocTxt">Blue (0%) • Green (0%) • Haz (0%)</span></div>
+        <div class="allocbar" id="allocBar"><i class="g"></i></div>
+      </section>
+
+      <div class="rhead"><span class="lbl">MATERIAL STREAM ROUTING</span><span class="lbl" id="active">0 Streams Active</span></div>
+      <div id="streams"></div>
+      <button class="btn dark wide" id="save" disabled>SAVE TO RESULTS</button>
+    </aside>
+  </div>
+
+  <section class="info">
+    <div class="p"><h2>HOW TO USE</h2><ol>
+      <li>Paste your Gemini API key.</li>
+      <li>Upload or capture a photo of clean, safe items.</li>
+      <li>Press Classify items and read each category, confidence and tip.</li>
+      <li>Choose the actual class for every item, then Save to results.</li>
+      <li>Test at least 10 items, then screenshot the results table.</li></ol></div>
+    <div class="p"><h2>AI PROJECT CYCLE</h2><ol>
+      <li><b>Problem scoping:</b> help students sort waste; a person decides.</li>
+      <li><b>Data acquisition:</b> clear photos with varied angle, background and light.</li>
+      <li><b>Data exploration:</b> check labels, duplicates and class balance.</li>
+      <li><b>Modelling:</b> a pre-trained Gemini model classifies each image.</li>
+      <li><b>Evaluation:</b> test unseen images and record actual vs predicted.</li></ol></div>
+    <div class="p"><h2>ETHICS AND LIMITS</h2><ul>
+      <li>Privacy: avoid faces and personal information. Photos go to Google’s Gemini API.</li>
+      <li>Reliability: dirt, shadows and mixed materials can cause wrong predictions.</li>
+      <li>Safety: never photograph or handle broken glass, medical waste, chemicals or sharp objects.</li>
+      <li>Human oversight: follow your school’s and local recycling rules.</li>
+      <li>Supports SDG 12 and SDG 11.</li></ul></div>
+  </section>
+
+  <div class="bench">
+    <span class="lbl">BENCHMARK DATASETS:</span>
+    <div class="tabs" id="tabs" role="tablist">
+      <button class="tab" data-ds="Single plastic"><i style="background:#0a4dff"></i>SINGLE PLASTIC</button>
+      <button class="tab on" data-ds="Mixed packaging"><i style="background:#ffc20e"></i>MIXED PACKAGING (ACTIVE)</button>
+      <button class="tab" data-ds="Electronic e-waste"><i style="background:#e53935"></i>ELECTRONIC E-WASTE</button>
+      <button class="tab" data-ds="Hazardous"><i style="background:#8b1a1a"></i>HAZARDOUS</button>
+    </div>
+    <span class="btn-like sm">SCHOOL PROTOTYPE</span>
+  </div>
+</main>
+
+<footer>
+  <span class="lbl">ECOPULSE AI • AI PROJECT CYCLE PROTOTYPE</span>
+  <span class="foot-r"><span class="muted">Human verifies every result</span><b class="chip">Form Follows Function</b></span>
+</footer>
+
+<script>
+const MODEL = "gemini-3.8-flash"; // change the model name here
+const CATS = ["Paper/Cardboard","Plastic","Metal","Organic","Hazardous / E-waste","Other / Unsure"];
+const STREAM = {"Paper/Cardboard":"blue","Plastic":"blue","Metal":"blue","Organic":"green","Hazardous / E-waste":"haz","Other / Unsure":"unsure"};
+const COL = {blue:"#0a4dff",green:"#ffc20e",haz:"#e53935",unsure:"#111"};
+const ICON = {blue:"♻",green:"●",haz:"!",unsure:"?"};
+const TITLE = {blue:"BLUE STREAM: RECYCLABLES & PACKAGING",green:"GREEN STREAM: ORGANIC & COMPOSTABLE",haz:"HAZARDOUS WASTE STREAM: TOXIC & SPECIAL",unsure:"UNSURE: ASK A TEACHER"};
+const HINT = {
+  blue:"Paper, plastic and metal bins. Nothing detected yet.",
+  green:"Organic bin. Nothing detected yet.",
+  haz:"Batteries, electronics, paint cans and aerosols are not for school bins. Do not touch; tell an adult.",
+  unsure:"Glass, mixed or unclear items. Check with a teacher before sorting."
+};
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const pct = v => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 100);
+
+let imgData = null, dets = [], log = [], ds = "Mixed packaging", camStream = null, state = "";
+try { $("key").value = sessionStorage.getItem("gkey") || ""; log = JSON.parse(sessionStorage.getItem("wlog") || "[]"); } catch (e) {}
+
+function setLive(s) {
+  state = s;
+  const has = $("key").value.trim().length > 0;
+  const lv = document.querySelector(".live");
+  lv.className = "live btn-like" + (s === "on" ? " on" : has ? " ready" : "");
+  $("liveState").textContent = s === "on" ? "ACTIVE" : s === "error" ? "ERROR" : has ? "READY" : "ADD KEY";
+}
+$("key").addEventListener("input", () => { try { sessionStorage.setItem("gkey", $("key").value.trim()); } catch (e) {} setLive(""); });
+const showErr = m => { $("err").textContent = m; };
+
+/* ---------- image input ---------- */
+const file = $("file"), drop = $("drop");
+$("upload").onclick = $("browse").onclick = e => { e.stopPropagation(); stopCam(); file.click(); };
+drop.onclick = () => file.click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } };
+["dragover","dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+file.onchange = () => loadFile(file.files[0]);
+
+function loadFile(f) {
+  if (!f || !f.type.startsWith("image/")) return showErr("Please choose an image file (PNG, JPG or WebP).");
+  const img = new Image();
+  img.onload = () => useSource(img, img.width, img.height);
+  img.onerror = () => showErr("That image could not be read. Try a JPG or PNG.");
+  img.src = URL.createObjectURL(f);
+}
+function useSource(src, w, h) {
+  const s = Math.min(1, 900 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.85);
+  imgData = url.split(",")[1];
+  $("pic").src = url; $("frame").hidden = false; $("ph").hidden = true; $("vid").hidden = true;
+  $("go").disabled = false; showErr(""); dets = []; renderAll();
+}
+
+/* ---------- live camera ---------- */
+async function camera() {
+  if (camStream) {
+    const v = $("vid");
+    useSource(v, v.videoWidth, v.videoHeight); stopCam(); return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    $("vid").srcObject = camStream; $("vid").hidden = false; $("frame").hidden = true; $("ph").hidden = true;
+    $("camBtn").textContent = "CAPTURE PHOTO"; $("badge").textContent = "SOURCE: CAMERA"; showErr("");
+  } catch (e) { camStream = null; showErr("Camera not available. Allow camera access or use Upload."); }
+}
+function stopCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; $("camBtn").textContent = "LIVE CAMERA"; $("vid").hidden = true;
+  if (!imgData) $("ph").hidden = false; else $("frame").hidden = false;
+}
+$("camBtn").onclick = camera;
+
+/* ---------- Gemini ---------- */
+async function classify() {
+  const key = $("key").value.trim();
+  if (!key) return showErr("Paste your Gemini API key first.");
+  if (!imgData) return showErr("Add a photo first.");
+  showErr(""); $("go").disabled = true; $("go").textContent = "CLASSIFYING…";
+  const prompt = "You help students sort school waste. Find up to 6 distinct waste items in the photo. For each, choose ONE category: " +
+    "Paper/Cardboard, Plastic, Metal, Organic, Hazardous / E-waste (batteries, electronics, paint, aerosols, chemicals), " +
+    "or Other / Unsure (glass, mixed materials, or unclear). Return the item name, confidence from 0 to 1, a one-sentence reason " +
+    "from what is visible, a short sorting tip, and box_2d as [ymin, xmin, ymax, xmax] scaled 0 to 1000. Do not guess if unclear.";
+  const body = {
+    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: imgData } }] }],
+    generationConfig: {
+      temperature: 0.2, responseMimeType: "application/json",
+      responseSchema: { type: "OBJECT", required: ["items"], properties: { items: { type: "ARRAY", items: { type: "OBJECT",
+        required: ["category","item","confidence","reason","tip","box_2d"],
+        properties: { category: { type: "STRING", enum: CATS }, item: { type: "STRING" }, confidence: { type: "NUMBER" },
+          reason: { type: "STRING" }, tip: { type: "STRING" }, box_2d: { type: "ARRAY", items: { type: "INTEGER" } } } } } } }
+    }
+  };
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message || ("Request failed (" + r.status + ")"));
+    const text = j.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error("The model returned no answer. Try another photo.");
+    dets = (JSON.parse(text).items || []).map(d => ({ ...d, category: CATS.includes(d.category) ? d.category : "Other / Unsure", actual: "" }));
+    if (!dets.length) showErr("No waste item found. Try a clearer photo.");
+    setLive("on");
+  } catch (e) { setLive("error"); showErr("Could not classify: " + e.message + ". Check your key and connection."); }
+  finally { $("go").disabled = false; $("go").textContent = "CLASSIFY ITEMS"; renderAll(); }
+}
+$("go").onclick = classify;
+
+/* ---------- rendering ---------- */
+function renderAll() {
+  // bins
+  const cats = new Set(dets.map(d => d.category));
+  document.querySelectorAll(".bin").forEach(b => b.classList.toggle("on", cats.has(b.dataset.c)));
+  // boxes
+  const bx = $("boxes"); bx.innerHTML = "";
+  dets.forEach(d => {
+    const b = d.box_2d; if (!Array.isArray(b) || b.length !== 4) return;
+    const [y1, x1, y2, x2] = b.map(Number), c = COL[STREAM[d.category]];
+    const e = el("div", "box"); e.style.cssText = `left:${x1/10}%;top:${y1/10}%;width:${(x2-x1)/10}%;height:${(y2-y1)/10}%;border-color:${c}`;
+    const t = el("span", "tag"), i = el("i"); i.style.background = c;
+    t.append(i, d.category.split(" ")[0].toUpperCase(), el("b", "", pct(d.confidence) + "%")); e.append(t); bx.append(e);
+  });
+  // stats
+  const n = dets.length;
+  $("nItems").textContent = n;
+  $("avgConf").textContent = n ? Math.round(dets.reduce((s, d) => s + pct(d.confidence), 0) / n) + "%" : "0%";
+  $("nFlag").textContent = dets.filter(d => ["haz","unsure"].includes(STREAM[d.category])).length;
+  // allocation
+  const share = k => n ? Math.round(dets.filter(d => STREAM[d.category] === k).length / n * 100) : 0;
+  $("allocTxt").textContent = `Blue (${share("blue")}%) • Green (${share("green")}%) • Haz (${share("haz")}%)`;
+  const ab = $("allocBar"); ab.innerHTML = "";
+  if (!n) ab.append(Object.assign(el("i", "g")));
+  ["blue","green","haz","unsure"].forEach(k => { const s = share(k); if (s) { const i = el("i"); i.style.cssText = `width:${s}%;background:${COL[k]}${k === "unsure" ? ";opacity:.6" : ""}`; ab.append(i); } });
+  renderStreams();
+  updateSave();
+}
+function renderStreams() {
+  const box = $("streams"); box.innerHTML = ""; let active = 0;
+  ["blue","green","haz","unsure"].forEach(k => {
+    const items = dets.map((d, i) => [d, i]).filter(([d]) => STREAM[d.category] === k);
+    if (items.length && k !== "unsure") active++;
+    if (k === "unsure" && !items.length) return;
+    const card = el("div", "stream s-" + k), h = el("div", "sh");
+    h.append(el("span", "ic", ICON[k]), el("b", "", TITLE[k]), el("span", "cnt", items.length + " Items" + (dets.length ? " (" + Math.round(items.length / dets.length * 100) + "%)" : "")));
+    const body = el("div", "sb");
+    if (!items.length) body.append(el("p", "muted", HINT[k]));
+    items.forEach(([d, i]) => {
+      const it = el("div", "it"), top = el("div", "itop");
+      top.append(el("b", "", d.item), el("span", "conf", pct(d.confidence) + "% conf"));
+      const sel = el("select"); sel.setAttribute("aria-label", "Actual class for " + d.item);
+      sel.append(Object.assign(el("option", "", "Choose actual class…"), { value: "" }));
+      CATS.forEach(c => sel.append(Object.assign(el("option", "", c), { value: c })));
+      sel.value = d.actual; sel.onchange = () => { dets[i].actual = sel.value; updateSave(); };
+      it.append(top, el("p", "", d.reason + " " + d.tip), sel); body.append(it);
+    });
+    card.append(h, body); box.append(card);
+  });
+  $("active").textContent = active + " Streams Active";
+}
+function updateSave() { $("save").disabled = !dets.length || dets.some(d => !d.actual); }
+
+/* ---------- results log ---------- */
+$("save").onclick = () => {
+  dets.forEach(d => log.push({ ds, actual: d.actual, predicted: d.category, item: d.item }));
+  persist(); renderLog();
+  imgData = null; dets = []; file.value = ""; $("frame").hidden = true; $("ph").hidden = false; $("go").disabled = true; renderAll();
+  $("results").scrollIntoView();
+};
+const persist = () => { try { sessionStorage.setItem("wlog", JSON.stringify(log)); } catch (e) {} };
+function renderLog() {
+  const rows = log.filter(r => r.ds === ds), tb = $("rows"); tb.innerHTML = "";
+  $("dsName").textContent = "• " + ds.toUpperCase();
+  if (!rows.length) { const tr = el("tr"), td = el("td", "muted", "No results yet for this dataset."); td.colSpan = 5; tr.append(td); tb.append(tr); }
+  rows.forEach((r, i) => {
+    const ok = r.actual === r.predicted, tr = el("tr");
+    [i + 1, r.actual, r.predicted, ok ? "Y" : "N", r.item].forEach((v, k) => { const td = el("td", k === 3 ? (ok ? "ok" : "no") : "", v); tr.append(td); });
+    tb.append(tr);
+  });
+  const c = rows.filter(r => r.actual === r.predicted).length;
+  $("sTotal").textContent = rows.length; $("sCorrect").textContent = c;
+  $("sAcc").textContent = rows.length ? (c / rows.length * 100).toFixed(1) + "%" : "0%";
+}
+$("tabs").addEventListener("click", e => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  ds = t.dataset.ds;
+  document.querySelectorAll(".tab").forEach(b => {
+    const on = b === t; b.classList.toggle("on", on);
+    b.lastChild.textContent = b.dataset.ds.toUpperCase() + (on ? " (ACTIVE)" : "");
+  });
+  renderLog();
+});
+$("clear").onclick = () => { if (confirm("Clear all saved results in every dataset?")) { log = []; persist(); renderLog(); } };
+
+/* ---------- downloads ---------- */
+function download(name, type, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+$("csv").onclick = () => {
+  if (!log.length) return;
+  const rows = [["No","Dataset","Actual","Predicted","Correct","Item"]].concat(log.map((r, i) => [i + 1, r.ds, r.actual, r.predicted, r.actual === r.predicted ? "Y" : "N", r.item]));
+  download("waste-results.csv", "text/csv", rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n"));
+};
+$("export").onclick = () => {
+  if (!dets.length) return showErr("Classify a photo first, then export its detections.");
+  download("detections.json", "application/json", JSON.stringify({ model: MODEL, dataset: ds, items: dets }, null, 2));
+};
+$("mask").onclick = () => $("stage").classList.toggle("masked");
+
+setLive(""); renderAll(); renderLog();
+</script>
+</body>
+</html>
